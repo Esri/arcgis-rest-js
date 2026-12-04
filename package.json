@@ -47,13 +47,11 @@
   ],
   "lint-staged": {
     "**/*/package.json": [
-      "prettier-package-json --write",
-      "git add"
+      "prettier-package-json --write"
     ],
     "*.ts": [
       "prettier --write --parser typescript --tab-width 2 --use-tabs false",
-      "eslint",
-      "git add"
+      "eslint"
     ]
   },
   "husky": {
