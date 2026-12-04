@@ -38,8 +38,8 @@
     "serve": "node scripts/run-demo-server.js"
   },
   "engines": {
-    "npm": ">=7.0.0",
-    "node": ">=22.0.0"
+    "npm": ">=10.9.0",
+    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
   },
   "eslintIgnore": [
     "packages/**/test",
