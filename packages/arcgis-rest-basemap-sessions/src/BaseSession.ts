@@ -47,12 +47,14 @@ export interface IStartSessionParams {
  * @abstract
  */
 export abstract class BaseSession implements IAuthenticationManager {
+  // Use block-level ignore here because per-member `ignore next` pragmas can be
+  // missed on TS static field function expressions after transform/remap.
+  /* istanbul ignore start -- @preserve */
   // the static methods for event handlers are used to provide doc via typedoc and do not need to be tested.
   /**
    * Event handler for when an error occurs during session management.
    */
-  static readonly error =
-    /* istanbul ignore next -- @preserve */ function error(e: Error): void {};
+  static readonly error = function error(e: Error): void {};
 
   // the static methods for event handlers are used to provide doc via typedoc and do not need to be tested.
   /**
@@ -66,14 +68,12 @@ export abstract class BaseSession implements IAuthenticationManager {
    * @param e.endTime - The end time of the session.
    * @param e.expires - The expiration time of the session.
    */
-  static readonly expired =
-    /* istanbul ignore next -- @preserve */
-    function expired(e: {
-      token: string;
-      startTime: Date;
-      endTime: Date;
-      expires: Date;
-    }): void {};
+  static readonly expired = function expired(e: {
+    token: string;
+    startTime: Date;
+    endTime: Date;
+    expires: Date;
+  }): void {};
 
   // the static methods for event handlers are used to provide doc via typedoc and do not need to be tested.
   /**
@@ -91,22 +91,21 @@ export abstract class BaseSession implements IAuthenticationManager {
    * @param e.current.endTime - The end time of the current session.
    * @param e.current.expires - The expiration time of the current token.
    */
-  static readonly refreshed =
-    /* istanbul ignore next -- @preserve */
-    function refreshed(e: {
-      previous: {
-        token: string;
-        startTime: Date;
-        endTime: Date;
-        expires: Date;
-      };
-      current: {
-        token: string;
-        startTime: Date;
-        endTime: Date;
-        expires: Date;
-      };
-    }): void {};
+  static readonly refreshed = function refreshed(e: {
+    previous: {
+      token: string;
+      startTime: Date;
+      endTime: Date;
+      expires: Date;
+    };
+    current: {
+      token: string;
+      startTime: Date;
+      endTime: Date;
+      expires: Date;
+    };
+  }): void {};
+  /* istanbul ignore stop -- @preserve */
 
   /**
    * The portal URL that the session is associated with. This generally is not used but exists to implement the `IAuthenticationManager` interface.
