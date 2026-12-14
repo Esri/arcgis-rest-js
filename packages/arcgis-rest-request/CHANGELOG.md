@@ -1,5 +1,11 @@
 # @esri/arcgis-rest-request Changelog
 
+## 5.1.0
+
+### Minor Changes
+
+- 024d56c: `ArcGISIdentityManager` now emits a `tokenUpdated` event whenever its `token` (and `refreshToken` when exchanged) changes, for example after an automatic refresh. Use the new `on()`, `once()` and `off()` methods to listen for it and persist the updated credentials.
+
 ## 5.0.0
 
 ### Major Changes

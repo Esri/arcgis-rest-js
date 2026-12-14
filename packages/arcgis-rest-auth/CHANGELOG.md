@@ -1,5 +1,12 @@
 # @esri/arcgis-rest-auth Changelog
 
+## 5.1.0
+
+### Patch Changes
+
+- Updated dependencies [024d56c]
+  - @esri/arcgis-rest-request@5.1.0
+
 ## 5.0.0
 
 ### Major Changes
