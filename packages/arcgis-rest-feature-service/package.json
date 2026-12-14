@@ -1,6 +1,6 @@
 {
   "name": "@esri/arcgis-rest-feature-service",
-  "version": "4.11.0",
+  "version": "5.0.0",
   "description": "Feature layer query and edit helpers for @esri/arcgis-rest-js",
   "license": "Apache-2.0",
   "keywords": [
@@ -40,19 +40,19 @@
     "dev:esm": "tsc -w --outDir ./dist/esm --declaration"
   },
   "engines": {
-    "node": ">=12.20.0"
+    "node": ">=22.0.0"
   },
   "dependencies": {
     "pbf": "^4.0.1",
     "tslib": "^2.3.0"
   },
   "peerDependencies": {
-    "@esri/arcgis-rest-portal": "^4.0.0",
-    "@esri/arcgis-rest-request": "^4.0.0"
+    "@esri/arcgis-rest-portal": "^5.0.0",
+    "@esri/arcgis-rest-request": "^5.0.0"
   },
   "devDependencies": {
-    "@esri/arcgis-rest-portal": "^4.11.0",
-    "@esri/arcgis-rest-request": "^4.11.0"
+    "@esri/arcgis-rest-portal": "^5.0.0",
+    "@esri/arcgis-rest-request": "^5.0.0"
   },
   "contributors": [
     "Mike Tschudi <mtschudi@esri.com>",
