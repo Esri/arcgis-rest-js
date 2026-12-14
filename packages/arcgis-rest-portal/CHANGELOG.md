@@ -1,5 +1,15 @@
 # @esri/arcgis-rest-portal Changelog
 
+## 5.1.0
+
+### Minor Changes
+
+- 8d9a541: Adds `getUserFolders()` to get a listing of a user's folders
+
+### Patch Changes
+
+- 8300e9a: Fixes `isItemSharedWithGroup()` resolving with `undefined` instead of `false` when the item is not found in the group
+
 ## 5.0.0
 
 ### Major Changes

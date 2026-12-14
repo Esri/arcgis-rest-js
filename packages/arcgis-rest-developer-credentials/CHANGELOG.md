@@ -1,5 +1,15 @@
 # @esri/arcgis-rest-developer-credentials Changelog
 
+## 5.1.0
+
+### Patch Changes
+
+- Updated dependencies [8300e9a]
+- Updated dependencies [024d56c]
+- Updated dependencies [8d9a541]
+  - @esri/arcgis-rest-portal@5.1.0
+  - @esri/arcgis-rest-request@5.1.0
+
 ## 5.0.0
 
 ### Major Changes

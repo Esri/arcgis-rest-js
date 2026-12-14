@@ -1,5 +1,11 @@
 # @esri/arcgis-rest-feature-service Changelog
 
+## 5.1.0
+
+### Patch Changes
+
+- 3bec40c: `getService()` now parses the service URL before making the request, so passing a layer URL (e.g. `.../FeatureServer/0`) requests the service instead of the layer
+
 ## 5.0.0
 
 ### Major Changes
