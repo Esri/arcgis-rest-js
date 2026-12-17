@@ -47,8 +47,8 @@ export interface IStartSessionParams {
  * @abstract
  */
 export abstract class BaseSession implements IAuthenticationManager {
-  // Use block-level ignore here because per-member `ignore next` pragmas can be
-  // missed on TS static field function expressions after transform/remap.
+  // Using block-level ignore here otherwise `ignore next` will be
+  // ignored on individual TS static field function expressions.
   /* istanbul ignore start -- @preserve */
   // the static methods for event handlers are used to provide doc via typedoc and do not need to be tested.
   /**
