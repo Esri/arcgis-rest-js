@@ -47,15 +47,16 @@ export interface IStartSessionParams {
  * @abstract
  */
 export abstract class BaseSession implements IAuthenticationManager {
+  // Using block-level ignore here otherwise `ignore next` will be
+  // ignored on individual TS static field function expressions.
+  /* istanbul ignore start -- @preserve */
   // the static methods for event handlers are used to provide doc via typedoc and do not need to be tested.
-  /* istanbul ignore next -- @preserve */
   /**
    * Event handler for when an error occurs during session management.
    */
   static readonly error = function error(e: Error): void {};
 
   // the static methods for event handlers are used to provide doc via typedoc and do not need to be tested.
-  /* istanbul ignore next -- @preserve */
   /**
    * Event handler for when the current session expires and the session token it no longer valid. This event will only fire if {@linkcode BaseSession.checkingExpirationTime}
    * is `true` which is the default. Once this event fires, {@linkcode BaseSession.checkingExpirationTime} will be set to `false` until the session is refreshed with
@@ -75,7 +76,6 @@ export abstract class BaseSession implements IAuthenticationManager {
   }): void {};
 
   // the static methods for event handlers are used to provide doc via typedoc and do not need to be tested.
-  /* istanbul ignore next -- @preserve */
   /**
    * Event handler for when a session refreshes and a new `token` is available.
    *
@@ -105,6 +105,7 @@ export abstract class BaseSession implements IAuthenticationManager {
       expires: Date;
     };
   }): void {};
+  /* istanbul ignore stop -- @preserve */
 
   /**
    * The portal URL that the session is associated with. This generally is not used but exists to implement the `IAuthenticationManager` interface.
