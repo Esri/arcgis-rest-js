@@ -95,11 +95,16 @@ class AuthenticationManagerBase {
         ...requestOptions?.fetchOptions
       };
 
-      this._pendingUserRequest = request(url, options).then((response) => {
-        this._user = response;
-        this._pendingUserRequest = null;
-        return response;
-      });
+      this._pendingUserRequest = request(url, options)
+        .then((response) => {
+          this._user = response;
+          this._pendingUserRequest = null;
+          return response;
+        })
+        .catch((e) => {
+          this._pendingUserRequest = null;
+          throw e;
+        });
 
       return this._pendingUserRequest;
     }
