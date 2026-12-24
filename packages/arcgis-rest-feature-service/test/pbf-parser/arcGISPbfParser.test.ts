@@ -388,6 +388,19 @@ describe("decode: arcGISPbfParser should convert pbf arraybuffers to arcGIS JSON
     // expect Z and M coordinates to be present as 3rd and 4th coordinates in rings array
     expect((arcGIS.features[2].geometry as any).rings[0][0].length).toBe(4);
   });
+
+  test("should convert an empty pbf without fields to an empty arcgis query features object", async () => {
+    const path =
+      "./packages/arcgis-rest-feature-service/test/mocks/pbf/CRS4326/PBFEmptyResponseCRS4326.pbf";
+    const arrayBuffer = await readEnvironmentFileToArrayBuffer(path);
+    const arcgis = pbfToArcGIS(arrayBuffer);
+
+    expect(arcgis.objectIdFieldName).toBe("OBJECTID");
+    expect(arcgis.geometryType).toBe("esriGeometryPolygon");
+    expect(arcgis.fields).toEqual([]);
+    expect(arcgis.features).toEqual([]);
+    expect(arcgis.exceededTransferLimit).toBe(false);
+  });
 });
 
 // this test is covering decodeFields/decodeField which was custom made to match the way ArcGIS JSON Fields object represents empty values.

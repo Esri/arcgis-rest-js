@@ -58,6 +58,16 @@ describe("decode: geoJSONPbfParser should convert pbf arraybuffers to geoJSON ob
     expect(geoJSON.features[0].geometry.coordinates[0][0].length).toBe(30);
     expect(geoJSON.features[0].geometry.coordinates[0][0][0].length).toBe(2);
   });
+
+  test("should decode an empty pbf without fields to an empty geojson feature collection", async () => {
+    const arrayBuffer = await readEnvironmentFileToArrayBuffer(
+      "./packages/arcgis-rest-feature-service/test/mocks/pbf/CRS4326/PBFEmptyResponseCRS4326.pbf"
+    );
+    const geoJSON = pbfToGeoJSON(arrayBuffer);
+    expect(geoJSON.type).toBe("FeatureCollection");
+    expect(geoJSON.features).toEqual([]);
+    expect(geoJSON.properties.exceededTransferLimit).toBe(false);
+  });
 });
 
 describe("equality: pbfToGeoJSON objects should closely match geoJSON responses", () => {
