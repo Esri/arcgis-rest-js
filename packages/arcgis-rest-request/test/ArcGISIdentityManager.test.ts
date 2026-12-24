@@ -2528,6 +2528,80 @@ describe("ArcGISIdentityManager", () => {
     });
   });
 
+  describe("fromCredential() with the scope of a credential", () => {
+    const ENTERPRISE_URL = "https://gis.city.gov/gis";
+
+    const PORTAL_CREDENTIAL: ICredential = {
+      expires: TOMORROW.getTime(),
+      scope: "portal",
+      server: ENTERPRISE_URL,
+      ssl: true,
+      token: "token",
+      userId: "jsmith"
+    };
+
+    const SERVER_CREDENTIAL: ICredential = {
+      ...PORTAL_CREDENTIAL,
+      scope: "server"
+    };
+
+    test("should use the portal for a portal credential when the portal url also hosts a server", async () => {
+      const session = ArcGISIdentityManager.fromCredential(PORTAL_CREDENTIAL, {
+        hasPortal: true,
+        hasServer: true,
+        server: ENTERPRISE_URL
+      });
+
+      expect(session.portal).toEqual(`${ENTERPRISE_URL}/sharing/rest`);
+      expect(session.server).toBeUndefined();
+
+      const token = await session.getToken(
+        `${ENTERPRISE_URL}/sharing/rest/portals/self`
+      );
+      expect(token).toEqual("token");
+    });
+
+    test("should use the server for a server credential when the server url also hosts a portal", () => {
+      const session = ArcGISIdentityManager.fromCredential(SERVER_CREDENTIAL, {
+        hasPortal: true,
+        hasServer: true,
+        server: ENTERPRISE_URL
+      });
+
+      expect(session.server).toEqual(ENTERPRISE_URL);
+    });
+
+    test("should use the server when there is no portal, whatever the scope is", () => {
+      const session = ArcGISIdentityManager.fromCredential(PORTAL_CREDENTIAL, {
+        hasPortal: false,
+        hasServer: true,
+        server: ENTERPRISE_URL
+      });
+
+      expect(session.server).toEqual(ENTERPRISE_URL);
+    });
+
+    test("should use the server for a server that is not a portal", async () => {
+      const serverUrl = "https://gisservices.city.gov/server";
+
+      const session = ArcGISIdentityManager.fromCredential(
+        { ...SERVER_CREDENTIAL, server: serverUrl },
+        {
+          hasPortal: false,
+          hasServer: true,
+          server: serverUrl
+        }
+      );
+
+      expect(session.server).toEqual(serverUrl);
+
+      const token = await session.getToken(
+        `${serverUrl}/rest/services/trees/FeatureServer/0/query`
+      );
+      expect(token).toEqual("token");
+    });
+  });
+
   describe("fromCredential() when credential doesn't have an expiration date or ssl", () => {
     const MOCK_CREDENTIAL: ICredential = {
       expires: undefined,
