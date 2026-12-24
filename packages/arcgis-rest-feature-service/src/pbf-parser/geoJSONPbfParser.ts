@@ -68,7 +68,11 @@ export function decode(featureCollectionBuffer: any) {
   }
 
   // throw error if objectIdField does not exist in the fields
-  if (fields.every((field: any) => field.name !== objectIdField)) {
+  // some servers omit the fields when there are no features
+  if (
+    featureResult.features.length > 0 &&
+    fields.every((field: any) => field.name !== objectIdField)
+  ) {
     throw new ArcGISRequestError(
       `objectIdField '${objectIdField}' was not found.`,
       400
