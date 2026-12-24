@@ -515,6 +515,121 @@ describe("Job", () => {
     job.stopEventMonitoring();
     job.startEventMonitoring();
     expect(job.pollingRate).toBe(2000);
+    job.stopEventMonitoring();
+  });
+
+  test("should keep polling when the polling rate is changed", async () => {
+    const { submitOptions, jobSubmittedResponse, jobSubmitUrl } =
+      createJobMocks("pollingRestartJobId", "pollingRestartServiceName");
+
+    fetchMock.once(jobSubmitUrl, jobSubmittedResponse);
+
+    const job = await Job.submitJob(submitOptions);
+    const poll = vi
+      .spyOn(job as any, "executePoll")
+      .mockImplementation(() => {});
+
+    vi.useFakeTimers();
+
+    job.startEventMonitoring(1000);
+    vi.advanceTimersByTime(2000);
+    const pollsAtFirstRate = poll.mock.calls.length;
+
+    job.pollingRate = 500;
+    const isMonitoring = job.isMonitoring;
+    vi.advanceTimersByTime(2000);
+    const pollsAtSecondRate = poll.mock.calls.length - pollsAtFirstRate;
+
+    job.stopEventMonitoring();
+    vi.useRealTimers();
+
+    expect(pollsAtFirstRate).toBe(2);
+    expect(isMonitoring).toBe(true);
+    expect(pollsAtSecondRate).toBe(4);
+  });
+
+  test("should stop polling and start polling again", async () => {
+    const { submitOptions, jobSubmittedResponse, jobSubmitUrl } =
+      createJobMocks("pollingStopStartJobId", "pollingStopStartServiceName");
+
+    fetchMock.once(jobSubmitUrl, jobSubmittedResponse);
+
+    const job = await Job.submitJob(submitOptions);
+    const poll = vi
+      .spyOn(job as any, "executePoll")
+      .mockImplementation(() => {});
+
+    vi.useFakeTimers();
+
+    job.startEventMonitoring(1000);
+    vi.advanceTimersByTime(1000);
+    const pollsWhileMonitoring = poll.mock.calls.length;
+
+    job.stopEventMonitoring();
+    const isMonitoringAfterStop = job.isMonitoring;
+    const startMonitoringAfterStop = job.toJSON().startMonitoring;
+    vi.advanceTimersByTime(2000);
+    const pollsWhileStopped = poll.mock.calls.length - pollsWhileMonitoring;
+
+    job.startEventMonitoring(1000);
+    const isMonitoringAfterStart = job.isMonitoring;
+    vi.advanceTimersByTime(2000);
+    const pollsAfterStart =
+      poll.mock.calls.length - pollsWhileMonitoring - pollsWhileStopped;
+
+    job.stopEventMonitoring();
+    vi.useRealTimers();
+
+    expect(pollsWhileMonitoring).toBe(1);
+    expect(isMonitoringAfterStop).toBe(false);
+    expect(startMonitoringAfterStop).toBe(false);
+    expect(pollsWhileStopped).toBe(0);
+    expect(isMonitoringAfterStart).toBe(true);
+    expect(pollsAfterStart).toBe(2);
+  });
+
+  test("should poll for waitForCompletion after monitoring was stopped, and stop when it settles", async () => {
+    const {
+      submitOptions,
+      jobSubmittedResponse,
+      jobSubmitUrl,
+      jobInfoUrl,
+      jobInfoWithResults,
+      jobId
+    } = createJobMocks("waitAfterStopJobId", "waitAfterStopServiceName");
+
+    fetchMock.once(jobSubmitUrl, jobSubmittedResponse);
+    fetchMock.once(jobInfoUrl, { jobId, jobStatus: "esriJobExecuting" });
+
+    const job = await Job.submitJob({
+      ...submitOptions,
+      startMonitoring: false
+    });
+
+    job.startEventMonitoring();
+    job.stopEventMonitoring();
+
+    const setIntervalSpy = vi.spyOn(globalThis, "setInterval");
+    const promise = job.waitForCompletion();
+
+    try {
+      // waitForCompletion checks the status once, then starts polling for it
+      await vi.waitFor(() =>
+        expect(setIntervalSpy).toHaveBeenCalledWith(
+          (job as any).executePoll,
+          2000
+        )
+      );
+    } finally {
+      setIntervalSpy.mockRestore();
+    }
+
+    fetchMock.once(jobInfoUrl, jobInfoWithResults, { overwriteRoutes: true });
+    (job as any).executePoll(); // fake a polling request
+
+    const jobInfo = await promise;
+    expect(jobInfo.status).toEqual(JOB_STATUSES.Success);
+    expect(job.isMonitoring).toBe(false);
   });
 
   test("should call off method", async () => {
