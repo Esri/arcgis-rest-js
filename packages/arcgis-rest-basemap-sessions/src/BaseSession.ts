@@ -149,7 +149,7 @@ export abstract class BaseSession implements IAuthenticationManager {
   readonly startSessionUrl: string;
 
   /**
-   * The safety margin in milliseconds. This subtracted from the {@linkcode BaseSession.endTime} to get the expiration time of the session.
+   * The safety margin in seconds. This subtracted from the {@linkcode BaseSession.endTime} to get the expiration time of the session.
    */
   readonly safetyMargin: number;
 
@@ -196,7 +196,7 @@ export abstract class BaseSession implements IAuthenticationManager {
    * @param params.expires - The expiration date of the session.
    * @param params.startTime - The start time of the session.
    * @param params.endTime - The end time of the session.
-   * @param params.safetyMargin - The safety margin in milliseconds.
+   * @param params.safetyMargin - The safety margin in seconds.
    * @param params.duration - Indicates if this is a test session.
    */
   constructor(params: IBasemapSessionParams) {
@@ -303,13 +303,20 @@ export abstract class BaseSession implements IAuthenticationManager {
       );
     }
 
+    const actualSafetyMargin = determineSafetyMargin(duration, safetyMargin);
+
+    if (actualSafetyMargin >= duration) {
+      throw new Error(
+        "Session safety margin must be less than the session duration. Both are in seconds."
+      );
+    }
+
     const sessionResponse = await startNewSession({
       startSessionUrl,
       styleFamily,
       authentication,
       duration
     });
-    const actualSafetyMargin = determineSafetyMargin(duration, safetyMargin);
 
     const session = new SessionClass({
       startSessionUrl: startSessionUrl,
