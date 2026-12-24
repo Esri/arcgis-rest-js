@@ -458,6 +458,7 @@ export abstract class BaseSession implements IAuthenticationManager {
         }
       });
     } catch (error) {
+      this.pendingSession = null; // reset the pending session so the next call can try again
       this.emitter.emit("error", error);
       throw error;
     }
