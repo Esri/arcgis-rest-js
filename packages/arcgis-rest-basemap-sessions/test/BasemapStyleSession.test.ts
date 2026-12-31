@@ -471,6 +471,50 @@ describe("BasemapStyleSession", () => {
       expect(error.code).toBe(498);
       expect(error.message).toBe("498: Token Invalid.");
     });
+
+    test("should not retry in a loop when auto-refresh fails", async () => {
+      const session = await startMockSession({ autoRefresh: true });
+
+      // let every expiration check that is already scheduled run before we expire the session
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      session.disableCheckingExpirationTime(); // stop checking on a timer while we manually expire the session
+
+      // Create a promise that resolves when the refresh fails
+      const errorPromise = new Promise<any>((resolve) => {
+        session.once("error", (e) => {
+          resolve(e);
+        });
+      });
+
+      // every request to refresh the session fails
+      fetchMock.get(
+        "*",
+        { throws: new TypeError("Failed to fetch") },
+        {
+          overwriteRoutes: true
+        }
+      );
+
+      const requestsBefore = fetchMock.calls().length;
+
+      // simulating the session expiration
+      session["setEndTime"](new Date(Date.now() - 1000));
+      session["setExpires"](new Date(Date.now() - DEFAULT_SAFETY_MARGIN));
+      session.isSessionExpired();
+
+      await errorPromise;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      const requests = fetchMock.calls().length - requestsBefore;
+      const checkingExpirationTime = session.checkingExpirationTime;
+
+      session.destroy();
+
+      // one failed refresh, and no request after it
+      expect(requests).toBe(1);
+      expect(checkingExpirationTime).toBe(false);
+    });
   });
 
   test("should refresh the session if it is expired when calling get token", async () => {
@@ -502,6 +546,49 @@ describe("BasemapStyleSession", () => {
     // wait for the refresh and expiration events
     const token = await session.getToken();
     expect(token).toEqual("fake-token-2");
+  });
+
+  test("should request a new session after a refresh fails", async () => {
+    const session = await startMockSession();
+
+    session.disableCheckingExpirationTime(); // stop checking on a timer while we manually expire the session
+
+    // the first request to refresh the session fails
+    fetchMock.getOnce(
+      "*",
+      { throws: new TypeError("Failed to fetch") },
+      {
+        overwriteRoutes: true
+      }
+    );
+
+    // simulating the session expiration
+    session["setEndTime"](new Date(Date.now() - 1000));
+    session["setExpires"](new Date(Date.now() - DEFAULT_SAFETY_MARGIN));
+
+    await expect(session.getToken()).rejects.toThrow("Failed to fetch");
+
+    // Setup a new request to refresh the session with a fresh token
+    const newStartTime = new Date(MOCK_START_TIME.getTime() + TWELVE_HOURS);
+    const newEndTime = new Date(MOCK_END_TIME.getTime() + TWELVE_HOURS);
+
+    fetchMock.getOnce(
+      "*",
+      {
+        sessionToken: "fake-token-2",
+        startTime: newStartTime.getTime(),
+        endTime: newEndTime.getTime(),
+        styleFamily: "arcgis"
+      },
+      {
+        overwriteRoutes: true
+      }
+    );
+
+    // the next call makes a new request instead of waiting on the failed one
+    const token = await session.getToken();
+    expect(token).toEqual("fake-token-2");
+    expect(session.isExpired).toBe(false);
   });
 
   test("should return the same promise if refreshCredentials is called multiple times", async () => {
