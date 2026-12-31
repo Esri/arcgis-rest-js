@@ -607,6 +607,7 @@ export class Job {
   private stopInternalEventMonitoring() {
     if (this.isMonitoring && !this.didUserEnableMonitoring) {
       clearTimeout(this.setIntervalHandler);
+      this.setIntervalHandler = null;
     }
   }
 
@@ -632,6 +633,8 @@ export class Job {
     /* istanbul ignore else -- @preserve - if not monitoring do nothing */
     if (this.isMonitoring && this.didUserEnableMonitoring) {
       clearTimeout(this.setIntervalHandler);
+      this.setIntervalHandler = null;
+      this.didUserEnableMonitoring = false;
     }
   }
 }
