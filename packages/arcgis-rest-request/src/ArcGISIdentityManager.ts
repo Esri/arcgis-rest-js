@@ -115,6 +115,10 @@ export type AuthenticationProvider =
  */
 export interface ICredential {
   expires: number;
+  /**
+   * The scope of the credential. Set by the `IdentityManager` in the ArcGIS API for JavaScript.
+   */
+  scope?: "portal" | "server";
   server: string;
   ssl: boolean;
   token: string;
@@ -939,7 +943,12 @@ export class ArcGISIdentityManager
     const ssl = typeof credential.ssl !== "undefined" ? credential.ssl : true;
     const expires = credential.expires || Date.now() + 7200000; /* 2 hours */
 
-    if (serverInfo.hasServer) {
+    // A portal and an ArcGIS Server can share one URL. Both flags are then true,
+    // and only the scope tells if the credential is for the portal or for the server.
+    const isPortalCredential =
+      serverInfo.hasPortal && credential.scope === "portal";
+
+    if (serverInfo.hasServer && !isPortalCredential) {
       return new ArcGISIdentityManager({
         server: credential.server,
         ssl,
