@@ -133,6 +133,7 @@ export class ApplicationCredentialsManager
         return response.token;
       })
       .catch((e: ArcGISRequestError) => {
+        this._pendingTokenRequest = null;
         throw new ArcGISTokenRequestError(
           e.message,
           ArcGISTokenRequestErrorCodes.TOKEN_REFRESH_FAILED,

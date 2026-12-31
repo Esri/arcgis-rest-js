@@ -278,6 +278,137 @@ describe("ArcGISIdentityManager", () => {
       expect(token1).toBe("token");
     });
 
+    test("should request a portal token again after a token request fails", async () => {
+      const session = new ArcGISIdentityManager({
+        clientId: "id",
+        token: "token",
+        refreshToken: "refresh",
+        tokenExpires: YESTERDAY
+      });
+
+      fetchMock.postOnce("https://www.arcgis.com/sharing/rest/oauth2/token", {
+        throws: new TypeError("fetch failed")
+      });
+
+      await expect(
+        session.getToken("https://www.arcgis.com/sharing/rest/portals/self")
+      ).rejects.toMatchObject({
+        name: ErrorTypes.ArcGISTokenRequestError,
+        code: ArcGISTokenRequestErrorCodes.TOKEN_REFRESH_FAILED
+      });
+
+      fetchMock.postOnce(
+        "https://www.arcgis.com/sharing/rest/oauth2/token",
+        {
+          access_token: "new",
+          expires_in: 1800,
+          username: "c@sey"
+        },
+        { overwriteRoutes: true }
+      );
+
+      const token = await session.getToken(
+        "https://www.arcgis.com/sharing/rest/portals/self"
+      );
+      expect(token).toBe("new");
+    });
+
+    test("should request a server token again after the federation check fails", async () => {
+      const session = new ArcGISIdentityManager({
+        clientId: "id",
+        token: "token",
+        refreshToken: "refresh",
+        tokenExpires: TOMORROW,
+        portal: "https://gis.city.gov/sharing/rest"
+      });
+
+      fetchMock.getOnce(
+        "https://gis.city.gov/sharing/rest/portals/self?f=json&token=token",
+        {
+          authorizedCrossOriginDomains: []
+        }
+      );
+
+      fetchMock.postOnce("https://gisservices.city.gov/public/rest/info", {
+        throws: new TypeError("fetch failed")
+      });
+
+      await expect(
+        session.getToken(
+          "https://gisservices.city.gov/public/rest/services/trees/FeatureServer/0/query"
+        )
+      ).rejects.toThrow("fetch failed");
+
+      fetchMock.postOnce(
+        "https://gisservices.city.gov/public/rest/info",
+        {
+          currentVersion: 10.51,
+          fullVersion: "10.5.1.120",
+          owningSystemUrl: "https://gis.city.gov",
+          authInfo: {
+            isTokenBasedSecurity: true,
+            tokenServicesUrl: "https://gis.city.gov/sharing/generateToken"
+          }
+        },
+        { overwriteRoutes: true }
+      );
+
+      fetchMock.postOnce("https://gis.city.gov/sharing/rest/info", {
+        owningSystemUrl: "http://gis.city.gov",
+        authInfo: {
+          tokenServicesUrl: "https://gis.city.gov/sharing/generateToken",
+          isTokenBasedSecurity: true
+        }
+      });
+
+      fetchMock.postOnce("https://gis.city.gov/sharing/generateToken", {
+        token: "serverToken",
+        expires: TOMORROW.getTime()
+      });
+
+      const token = await session.getToken(
+        "https://gisservices.city.gov/public/rest/services/trees/FeatureServer/0/query"
+      );
+      expect(token).toBe("serverToken");
+    });
+
+    test("should check a server that is not federated only once", async () => {
+      const session = new ArcGISIdentityManager({
+        clientId: "id",
+        token: "token",
+        refreshToken: "refresh",
+        tokenExpires: TOMORROW,
+        portal: "https://gis.city.gov/sharing/rest"
+      });
+
+      fetchMock.getOnce(
+        "https://gis.city.gov/sharing/rest/portals/self?f=json&token=token",
+        {
+          authorizedCrossOriginDomains: []
+        }
+      );
+
+      fetchMock.post("https://gisservices.city.gov/public/rest/info", {
+        currentVersion: 10.51,
+        fullVersion: "10.5.1.120"
+      });
+
+      for (let i = 0; i < 2; i++) {
+        await expect(
+          session.getToken(
+            "https://gisservices.city.gov/public/rest/services/trees/FeatureServer/0/query"
+          )
+        ).rejects.toMatchObject({
+          name: ErrorTypes.ArcGISTokenRequestError,
+          code: ArcGISTokenRequestErrorCodes.NOT_FEDERATED
+        });
+      }
+
+      expect(
+        fetchMock.calls("https://gisservices.city.gov/public/rest/info").length
+      ).toBe(1);
+    });
+
     test("should generate a token for an untrusted, federated server", async () => {
       const session = new ArcGISIdentityManager({
         clientId: "id",
@@ -2383,6 +2514,41 @@ describe("ArcGISIdentityManager", () => {
       // expect only one call to fetch
       expect(fetchMock.calls().length).toBe(1);
     });
+
+    test("should request the user again after a request fails", async () => {
+      const session = new ArcGISIdentityManager({
+        clientId: "clientId",
+        redirectUri: "https://example-app.com/redirect-uri",
+        token: "token",
+        tokenExpires: TOMORROW,
+        refreshToken: "refreshToken",
+        refreshTokenExpires: TOMORROW,
+        username: "jsmith",
+        password: "123456"
+      });
+
+      fetchMock.once(
+        "https://www.arcgis.com/sharing/rest/community/self?f=json&token=token",
+        {
+          throws: new TypeError("fetch failed")
+        }
+      );
+
+      await expect(session.getUser()).rejects.toThrow("fetch failed");
+
+      fetchMock.once(
+        "https://www.arcgis.com/sharing/rest/community/self?f=json&token=token",
+        {
+          username: "jsmith",
+          fullName: "John Smith",
+          role: "org_publisher"
+        },
+        { overwriteRoutes: true }
+      );
+
+      const response = await session.getUser();
+      expect(response.role).toEqual("org_publisher");
+    });
   });
 
   describe(".getUsername()", () => {
@@ -2872,6 +3038,39 @@ describe("ArcGISIdentityManager", () => {
       await Promise.all([session.getPortal(), session.getPortal()]);
       // expect only one call to fetch
       expect(fetchMock.calls().length).toBe(1);
+    });
+
+    test("should request the portal again after a request fails", async () => {
+      const session = new ArcGISIdentityManager({
+        clientId: "clientId",
+        redirectUri: "https://example-app.com/redirect-uri",
+        token: "token",
+        tokenExpires: TOMORROW,
+        refreshToken: "refreshToken",
+        refreshTokenExpires: TOMORROW,
+        username: "jsmith",
+        password: "123456"
+      });
+
+      fetchMock.once(
+        "https://www.arcgis.com/sharing/rest/portals/self?f=json&token=token",
+        {
+          throws: new TypeError("fetch failed")
+        }
+      );
+
+      await expect(session.getPortal()).rejects.toThrow("fetch failed");
+
+      fetchMock.once(
+        "https://www.arcgis.com/sharing/rest/portals/self?f=json&token=token",
+        {
+          authorizedCrossOriginDomains: ["gis.city.com"]
+        },
+        { overwriteRoutes: true }
+      );
+
+      const response = await session.getPortal();
+      expect(response.authorizedCrossOriginDomains).toEqual(["gis.city.com"]);
     });
   });
 

@@ -1221,11 +1221,16 @@ export class ArcGISIdentityManager
         ...requestOptions?.fetchOptions
       };
 
-      this._pendingPortalRequest = request(url, options).then((response) => {
-        this._portalInfo = response;
-        this._pendingPortalRequest = null;
-        return response;
-      });
+      this._pendingPortalRequest = request(url, options)
+        .then((response) => {
+          this._portalInfo = response;
+          this._pendingPortalRequest = null;
+          return response;
+        })
+        .catch((e) => {
+          this._pendingPortalRequest = null;
+          throw e;
+        });
 
       return this._pendingPortalRequest;
     }
@@ -1488,8 +1493,8 @@ export class ArcGISIdentityManager
       return this._pendingTokenRequests[root];
     }
 
-    this._pendingTokenRequests[root] = this.fetchAuthorizedDomains().then(
-      () => {
+    this._pendingTokenRequests[root] = this.fetchAuthorizedDomains()
+      .then(() => {
         return request<IFederatedServerInfoResponse>(`${root}/rest/info`, {
           credentials: this.getDomainCredentials(url)
         })
@@ -1564,8 +1569,14 @@ export class ArcGISIdentityManager
             delete this._pendingTokenRequests[root];
             return response.token;
           });
-      }
-    );
+      })
+      .catch((e) => {
+        // keep a not federated answer, so the server is only checked once
+        if (e.code !== ArcGISTokenRequestErrorCodes.NOT_FEDERATED) {
+          delete this._pendingTokenRequests[root];
+        }
+        throw e;
+      });
 
     return this._pendingTokenRequests[root];
   }
@@ -1617,10 +1628,15 @@ export class ArcGISIdentityManager
     if (!this._pendingTokenRequests[this.portal]) {
       this._pendingTokenRequests[this.portal] = this.refreshCredentials(
         requestOptions
-      ).then(() => {
-        this._pendingTokenRequests[this.portal] = null;
-        return this.token;
-      });
+      )
+        .then(() => {
+          this._pendingTokenRequests[this.portal] = null;
+          return this.token;
+        })
+        .catch((e) => {
+          this._pendingTokenRequests[this.portal] = null;
+          throw e;
+        });
     }
 
     return this._pendingTokenRequests[this.portal];

@@ -101,6 +101,40 @@ describe("ApplicationCredentialsManager", () => {
           .length
       ).toBe(1);
     });
+
+    test("should request a token again after a token request fails", async () => {
+      const session = new ApplicationCredentialsManager({
+        clientId: "id",
+        clientSecret: "secret",
+        token: "token",
+        expires: YESTERDAY
+      });
+
+      fetchMock.postOnce("https://www.arcgis.com/sharing/rest/oauth2/token/", {
+        throws: new TypeError("fetch failed")
+      });
+
+      await expect(
+        session.getToken("https://www.arcgis.com/sharing/rest/portals/self")
+      ).rejects.toMatchObject({
+        name: "ArcGISTokenRequestError",
+        code: "TOKEN_REFRESH_FAILED"
+      });
+
+      fetchMock.postOnce(
+        "https://www.arcgis.com/sharing/rest/oauth2/token/",
+        {
+          access_token: "new",
+          expires_in: 1800
+        },
+        { overwriteRoutes: true }
+      );
+
+      const token = await session.getToken(
+        "https://www.arcgis.com/sharing/rest/portals/self"
+      );
+      expect(token).toBe("new");
+    });
   });
 
   test("should provide a method to refresh a session", async () => {
