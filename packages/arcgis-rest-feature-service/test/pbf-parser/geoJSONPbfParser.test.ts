@@ -261,7 +261,6 @@ describe("precision: pbfToGeoJSON geometries coordinates should match geoJSON co
       "./packages/arcgis-rest-feature-service/test/mocks/geojson/geoJSONPolygonHasZCRS4326.json"
     );
     const pbfGeoJSON = pbfToGeoJSON(arrayBuffer);
-    console.log("geojson", JSON.stringify(pbfGeoJSON, null, 2));
     const geojsonCoords = geoJSON.features[2].geometry.coordinates;
     const pbfCoords = pbfGeoJSON.features[2].geometry.coordinates;
 
