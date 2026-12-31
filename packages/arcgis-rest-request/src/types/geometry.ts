@@ -193,11 +193,20 @@ export interface IExtent {
   xmin: number;
   ymin: number;
   zmin?: number;
+  mmin?: number;
+  idmin?: number;
   xmax: number;
   ymax: number;
   zmax?: number;
+  mmax?: number;
+  idmax?: number;
   spatialReference?: ISpatialReference;
 }
+
+/**
+ * Alias of {@linkcode IExtent}, for geometries with a `geometryType` of `esriGeometryEnvelope`.
+ */
+export type IEnvelope = IExtent;
 
 /**
  *
