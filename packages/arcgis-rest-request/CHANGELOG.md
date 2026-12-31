@@ -1,5 +1,9 @@
 # @esri/arcgis-rest-request Changelog
 
+## 5.1.1
+
+No changes in this release.
+
 ## 5.1.0
 
 ### Minor Changes

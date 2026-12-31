@@ -1,5 +1,12 @@
 # @esri/arcgis-rest-developer-credentials Changelog
 
+## 5.1.1
+
+### Patch Changes
+
+- @esri/arcgis-rest-portal@5.1.1
+  - @esri/arcgis-rest-request@5.1.1
+
 ## 5.1.0
 
 ### Patch Changes

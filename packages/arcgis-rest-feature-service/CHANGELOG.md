@@ -1,5 +1,11 @@
 # @esri/arcgis-rest-feature-service Changelog
 
+## 5.1.1
+
+### Patch Changes
+
+- f0d9d2b: `queryFeatures()` and `queryAllFeatures()` no longer throw for `pbf-as-geojson` and `pbf-as-arcgis` when a server returns no features and omits the fields
+
 ## 5.1.0
 
 ### Patch Changes
