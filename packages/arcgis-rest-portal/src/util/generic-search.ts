@@ -107,8 +107,7 @@ export function genericSearch<T extends IItem | IGroup | IUser>(
             start: r.nextStart
           };
         } else {
-          newOptions = search;
-          newOptions.start = r.nextStart;
+          newOptions = { ...search, start: r.nextStart };
         }
 
         return genericSearch<T>(newOptions, searchType);

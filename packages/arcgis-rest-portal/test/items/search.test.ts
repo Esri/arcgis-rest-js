@@ -261,5 +261,36 @@ describe("search", () => {
       );
       expect(options.method).toBe("GET");
     });
+
+    test("nextPage() should not change the options passed to the search", async () => {
+      const q = new SearchQueryBuilder().match("hubSiteApplication");
+      const searchOptions = {
+        q,
+        num: 1,
+        authentication: MOCK_USER_SESSION
+      };
+
+      fetchMock.once("*", BigSearchResponse);
+      const r = await searchItems(searchOptions);
+      fetchMock.once("*", BigSearchResponse, { overwriteRoutes: true });
+      await r.nextPage();
+      const [nextUrl] = fetchMock.lastCall("*");
+      expect(nextUrl).toEqual(
+        "https://myorg.maps.arcgis.com/sharing/rest/search?f=json&q=hubSiteApplication&num=1&start=2&token=fake-token"
+      );
+
+      // the caller's object is untouched, so searching again starts at the first page
+      expect(searchOptions).toEqual({
+        q,
+        num: 1,
+        authentication: MOCK_USER_SESSION
+      });
+      fetchMock.once("*", BigSearchResponse, { overwriteRoutes: true });
+      await searchItems(searchOptions);
+      const [againUrl] = fetchMock.lastCall("*");
+      expect(againUrl).toEqual(
+        "https://myorg.maps.arcgis.com/sharing/rest/search?f=json&q=hubSiteApplication&num=1&token=fake-token"
+      );
+    });
   }); // auth requests
 });
