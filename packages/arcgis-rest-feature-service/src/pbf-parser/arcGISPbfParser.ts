@@ -40,7 +40,9 @@ export default function pbfToArcGIS(
   // Normalize fields
   out.fields = decodeFields(featureResult.fields);
   // Throw error if objectIdField does not exist in the fields
+  // Some servers omit the fields when there are no features
   if (
+    featureResult.features.length > 0 &&
     out.fields.every(
       (field: any) => field.name !== featureResult.objectIdFieldName
     )
