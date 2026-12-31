@@ -16,7 +16,7 @@ export interface IAddGroupUsersOptions extends IRequestOptions {
    */
   id: string;
   /**
-   * An array of usernames to be added to the group as group members
+   * An array of usernames to be added to the group as group members (update a comment)
    */
   users?: string[];
   /**
