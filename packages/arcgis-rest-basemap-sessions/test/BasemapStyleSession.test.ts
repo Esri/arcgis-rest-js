@@ -118,6 +118,23 @@ describe("BasemapStyleSession", () => {
     }
   });
 
+  test("should throw an error if safetyMargin is not less than the duration", async () => {
+    // 60000 is one minute in milliseconds, safetyMargin is in seconds
+    await expect(
+      startMockSession({
+        safetyMargin: 60000,
+        authentication: MOCK_AUTH
+      })
+    ).rejects.toEqual(
+      new Error(
+        "Session safety margin must be less than the session duration. Both are in seconds."
+      )
+    );
+
+    // no session was started
+    expect(fetchMock.calls().length).toBe(0);
+  });
+
   test("should have helpers for time remaining until expiration in seconds an milliseconds", () => {
     const session = createMockSession();
 
